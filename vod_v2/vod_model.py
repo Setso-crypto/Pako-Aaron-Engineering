@@ -10,6 +10,8 @@ from typing import Iterable
 import json
 import math
 
+from fan_performance import FanCurve
+
 HOURS = 24
 POWER_FACTOR = 0.88  # Illustrative only; replace with measured/billed site value.
 
@@ -39,10 +41,24 @@ class Fan:
     # Defaults to 0.0 (no additional demand floor) unless explicitly supplied.
     demand_profile: list[float] = field(default_factory=lambda: [0.0] * HOURS)
     enabled: bool = True
+    # Optional measured fan curve and quadratic system resistance. When both
+    # are supplied, measured operating-point power replaces the simplified
+    # affinity-law/efficiency estimate for this fan.
+    fan_curve: FanCurve | None = None
+    system_resistance_pa_s2_per_m6: float | None = None
 
     def validate(self) -> None:
         if not self.name.strip():
             raise ValueError("Fan name cannot be blank")
+        if (self.fan_curve is None) != (self.system_resistance_pa_s2_per_m6 is None):
+            raise ValueError(
+                f"{self.name}: provide both fan_curve and system_resistance_pa_s2_per_m6, or neither"
+            )
+        if self.system_resistance_pa_s2_per_m6 is not None and (
+            not math.isfinite(self.system_resistance_pa_s2_per_m6)
+            or self.system_resistance_pa_s2_per_m6 <= 0
+        ):
+            raise ValueError(f"{self.name}: system resistance coefficient K must be positive and finite")
         if not math.isfinite(self.rated_electrical_kw) or self.rated_electrical_kw <= 0:
             raise ValueError(f"{self.name}: rated electrical kW must be positive")
         for label, value in (("low_flow_ratio", self.low_flow_ratio),
@@ -77,15 +93,35 @@ class Fan:
                 return e0 + fraction * (e1 - e0)
         return points[-1][1]
 
-    def electrical_power_kw(self, flow_ratio: float) -> float:
-        """Electrical input using affinity-law power and efficiency correction.
+    def baseline_operating_point(self) -> dict[str, float] | None:
+        """Return the measured full-speed operating point, if configured."""
+        if self.fan_curve is None:
+            return None
+        return self.fan_curve.operating_point(
+            system_resistance_pa_s2_per_m6=self.system_resistance_pa_s2_per_m6
+        )
 
-        rated_electrical_kw is the measured/rated electrical input at flow ratio 1.
-        This simplified relation must be checked against the manufacturer's fan,
-        motor and VFD curves before being used for a real installation.
+    def baseline_electrical_power_kw(self) -> float:
+        """Full-flow electrical input from measurements, or the legacy rating."""
+        point = self.baseline_operating_point()
+        return point["electrical_input_kw"] if point is not None else self.rated_electrical_kw
+
+    def electrical_power_kw(self, flow_ratio: float) -> float:
+        """Electrical input at a requested fraction of full-speed airflow.
+
+        With measured data, affinity scaling is applied to the fan curve and
+        the resulting operating point is solved against the same quadratic
+        system resistance. Without measured data, the original simplified
+        estimate is retained for backward compatibility.
         """
         if not 0 < flow_ratio <= 1:
             raise ValueError("Flow ratio must be in (0, 1]")
+        if self.fan_curve is not None:
+            point = self.fan_curve.operating_point(
+                system_resistance_pa_s2_per_m6=self.system_resistance_pa_s2_per_m6,
+                speed_ratio=flow_ratio,
+            )
+            return point["electrical_input_kw"]
         eta_full = self.efficiency_at(1.0)
         eta_part = self.efficiency_at(flow_ratio)
         return self.rated_electrical_kw * flow_ratio**3 * eta_full / eta_part
@@ -172,16 +208,22 @@ def evaluate(fans: Iterable[Fan] | None = None, tariff: Tariff | None = None,
     if len({fan.name for fan in fans}) != len(fans):
         raise ValueError("Fan names must be unique")
 
+    baseline_power = {f.name: f.baseline_electrical_power_kw() for f in fans}
+    baseline_points = {f.name: f.baseline_operating_point() for f in fans
+                       if f.fan_curve is not None}
     baseline_kw, scheduled_kw, baseline_kwh, scheduled_kwh = [], [], 0.0, 0.0
     hourly_base_cost, hourly_scheduled_cost, hourly_flow = [], [], {f.name: [] for f in fans}
+    hourly_fan_power = {f.name: [] for f in fans}
     for hour in range(HOURS):
-        base = sum(f.rated_electrical_kw for f in fans if f.enabled)
+        base = sum(baseline_power[f.name] for f in fans if f.enabled)
         scheduled = 0.0
         for fan in fans:
             flow = fan.scheduled_flow(hour, forced)
             hourly_flow[fan.name].append(flow)
+            fan_kw = fan.electrical_power_kw(flow) if fan.enabled else 0.0
+            hourly_fan_power[fan.name].append(fan_kw)
             if fan.enabled:
-                scheduled += fan.electrical_power_kw(flow)
+                scheduled += fan_kw
         baseline_kw.append(base)
         scheduled_kw.append(scheduled)
         baseline_kwh += base
@@ -226,6 +268,13 @@ def evaluate(fans: Iterable[Fan] | None = None, tariff: Tariff | None = None,
         "hourly_baseline_cost_bwp": hourly_base_cost,
         "hourly_scheduled_cost_bwp": hourly_scheduled_cost,
         "hourly_flow_ratio": hourly_flow,
+        "hourly_fan_electrical_kw": hourly_fan_power,
+        "fan_baseline_electrical_kw": baseline_power,
+        "fan_baseline_operating_points": baseline_points,
+        "fan_power_method": {
+            f.name: ("measured_fan_curve" if f.fan_curve is not None
+                     else "illustrative_efficiency_curve") for f in fans
+        },
         "forced_full_flow_hours": sorted(forced),
         "warnings": [
             "Illustrative concept model; not validated with site data.",
