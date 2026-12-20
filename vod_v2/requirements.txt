@@ -1,0 +1,2 @@
+# Core model and tests use the Python standard library only.
+# Optional plotting can be added after site data and chart requirements are agreed.
