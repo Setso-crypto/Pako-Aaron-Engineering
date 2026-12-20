@@ -66,6 +66,96 @@ class VentilationNetworkTests(unittest.TestCase):
             solve_network([NetworkNode("a", 10), NetworkNode("b", 0)],
                           [Airway("A", "a", "b", 0)])
 
+    def test_measured_fan_curve_coupled_to_network_branch(self):
+        from fan_performance import FanCurve
+        curve = FanCurve(
+            points=((1.0, 1000.0, 2.0), (3.0, 500.0, 3.0)),
+            reference_speed_rpm=1500.0,
+        )
+        result = solve_network(
+            [NetworkNode("in", 0.0), NetworkNode("out", 0.0)],
+            [Airway("main-fan", "in", "out", 500.0, fan_curve=curve)],
+        )
+        fan = result["airways"]["main-fan"]
+        self.assertGreater(fan["airflow_m3_s"], 1.0)
+        self.assertLess(fan["airflow_m3_s"], 3.0)
+        self.assertAlmostEqual(
+            fan["fan_pressure_rise_pa"],
+            fan["frictional_pressure_loss_pa"],
+            places=6,
+        )
+        self.assertGreater(fan["fan_electrical_input_kw"], 0.0)
+        self.assertAlmostEqual(
+            result["total_fan_electrical_input_kw"],
+            fan["fan_electrical_input_kw"],
+        )
+
+    def test_measured_fan_curve_speed_scaling(self):
+        from fan_performance import FanCurve
+        curve = FanCurve(
+            points=((1.0, 1000.0, 2.0), (3.0, 500.0, 3.0)),
+            reference_speed_rpm=1500.0,
+        )
+        result = solve_network(
+            [NetworkNode("in", 0.0), NetworkNode("out", 0.0)],
+            [Airway("aux-fan", "in", "out", 500.0,
+                    fan_curve=curve, fan_speed_ratio=0.5)],
+        )
+        fan = result["airways"]["aux-fan"]
+        self.assertEqual(fan["fan_speed_ratio"], 0.5)
+        self.assertLess(fan["airflow_m3_s"], 1.5)
+
+    def test_rejects_fan_curve_extrapolation(self):
+        from fan_performance import FanCurve
+        curve = FanCurve(
+            points=((1.0, 1000.0, 2.0), (3.0, 500.0, 3.0)),
+            reference_speed_rpm=1500.0,
+        )
+        with self.assertRaises(ValueError):
+            solve_network(
+                [NetworkNode("in", 0.0), NetworkNode("out", 0.0)],
+                [Airway("fan", "in", "out", 1.0, fan_curve=curve)],
+            )
+
+    def test_rejects_simultaneous_constant_and_measured_fan(self):
+        from fan_performance import FanCurve
+        curve = FanCurve(
+            points=((1.0, 1000.0, 2.0), (3.0, 500.0, 3.0)),
+            reference_speed_rpm=1500.0,
+        )
+        with self.assertRaises(ValueError):
+            solve_network(
+                [NetworkNode("in", 0.0), NetworkNode("out", 0.0)],
+                [Airway("fan", "in", "out", 500.0,
+                        fan_pressure_rise_pa=100.0, fan_curve=curve)],
+            )
+
+    def test_measured_fan_curve_with_unknown_junction(self):
+        from fan_performance import FanCurve
+        curve = FanCurve(
+            points=((0.5, 1000.0, 1.0), (3.0, 500.0, 3.0)),
+            reference_speed_rpm=1500.0,
+        )
+        result = solve_network(
+            [
+                NetworkNode("intake", 0.0),
+                NetworkNode("junction"),
+                NetworkNode("return", 0.0),
+            ],
+            [
+                Airway("fan", "intake", "junction", 200.0, fan_curve=curve),
+                Airway("outlet", "junction", "return", 500.0),
+            ],
+        )
+        fan_flow = result["airways"]["fan"]["airflow_m3_s"]
+        outlet_flow = result["airways"]["outlet"]["airflow_m3_s"]
+        self.assertGreater(fan_flow, 0.5)
+        self.assertLess(fan_flow, 3.0)
+        self.assertAlmostEqual(fan_flow, outlet_flow, places=7)
+        self.assertAlmostEqual(
+            result["maximum_junction_imbalance_m3_s"], 0.0, places=7
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
