@@ -26,10 +26,10 @@ st.title("Underground Mine Ventilation-on-Demand")
 st.caption("Research prototype · Fan energy and tariff scenario screening")
 
 st.warning(
-    "Engineering boundary: this version models individual fans using the existing "
-    "fan-curve/system-resistance approximation or the illustrative efficiency curve. "
-    "It does not solve a connected mine ventilation network, verify statutory airflow, "
-    "model gas/dust, or control equipment. All example values are illustrative."
+    "Engineering boundary: this application includes an experimental steady-state "
+    "multi-branch network solver as well as the individual-fan energy scenario model. "
+    "Neither is a validated mine-wide ventilation design or safety system. It does not "
+    "verify statutory airflow, model gas/dust or control equipment. Example values are illustrative."
 )
 
 def load_curve(upload, fan_id: str) -> FanCurve:
