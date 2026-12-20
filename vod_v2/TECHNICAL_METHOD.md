@@ -106,7 +106,7 @@ point = curve.operating_point(
 print(point)
 ```
 
-The numbers above are illustrative only. The system-resistance coefficient must be derived from a site measurement or engineering model with consistent units. The measured fan points must cover the expected operating point and be recorded at a common speed. The CSV loader can read the existing site template using `fan_id`, `airflow_m3_s`, `static_pressure_pa`, `measured_electrical_kw` and `fan_speed_rpm`.
+The numbers above are illustrative only. The system-resistance coefficient K has units Pa·s²/m⁶ when airflow is in m³/s. It must be derived from a site measurement or engineering model with consistent units. The measured fan points must cover the expected operating point and be recorded at a common speed. The CSV loader can read the existing site template using `fan_id`, `airflow_m3_s`, `static_pressure_pa`, `measured_electrical_kw` and `fan_speed_rpm`.
 
 This module is **not yet coupled to the existing 24-hour multi-fan scheduling and finance calculation**. It models one fan against one quadratic system curve. It does not model a branched mine network, parallel fan interactions, leakage, transient behaviour or statutory airflow requirements. The mine's competent ventilation engineer must determine the system curve and approve the interpretation of all measurements.
 
