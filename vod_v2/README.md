@@ -88,11 +88,11 @@ The existing `SITE_DATA_TEMPLATE.csv` includes the required fields. To load a fa
 from fan_performance import load_fan_curve_csv
 
 curve = load_fan_curve_csv("SITE_DATA_TEMPLATE.csv", fan_id="AUX-01")
-point = curve.operating_point(system_resistance_pa_per_m6=4.2, speed_ratio=0.95)
+point = curve.operating_point(system_resistance_pa_s2_per_m6=4.2, speed_ratio=0.95)
 print(point)
 ```
 
-The example resistance value is illustrative, not a Botswana mine value. All selected points must be complete and recorded at one common fan speed. The loader rejects mixed-speed data rather than silently combining incompatible measurements.
+The example resistance value is illustrative, not a Botswana mine value. With airflow in m³/s, K has units Pa·s²/m⁶. All selected points must be complete and recorded at one common fan speed. The loader rejects mixed-speed data rather than silently combining incompatible measurements.
 
 **Integration boundary:** this is currently a single-fan calculation and is not yet coupled to the hourly multi-fan scheduling/financial engine. It is not a branched ventilation-network solver and does not establish safe airflow.
 
