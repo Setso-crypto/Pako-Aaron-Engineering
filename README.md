@@ -202,13 +202,15 @@ Pako-Aaron-Engineering/
 ├── vod_model.py                 # Legacy/root-level model
 └── vod_v2/
     ├── vod_model.py             # Current Version 2.0 model
+    ├── fan_performance.py       # Measured fan curve/system curve solver
     ├── index.html               # Browser-based simulator
     ├── README.md                # Version 2.0 documentation
     ├── TECHNICAL_METHOD.md      # Method and validation plan
     ├── SITE_DATA_TEMPLATE.csv   # Starter data-collection template
     ├── requirements.txt
     └── tests/
-        └── test_vod_model.py
+        ├── test_vod_model.py
+        └── test_fan_performance.py
 ~~~
 
 Use the Version 2.0 entry point shown above. The root-level vod_model.py is a legacy script and is not the documented Version 2.0 model.
