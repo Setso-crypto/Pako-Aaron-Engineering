@@ -69,7 +69,7 @@ class FanCurve:
 
     def operating_point(
         self,
-        system_resistance_pa_per_m6: float,
+        system_resistance_pa_s2_per_m6: float,
         speed_ratio: float = 1.0,
         iterations: int = 100,
     ) -> dict[str, float]:
@@ -80,7 +80,7 @@ class FanCurve:
         Speed ratios above 1.0 are deliberately rejected because overspeed
         operation requires separate manufacturer and site approval.
         """
-        k = system_resistance_pa_per_m6
+        k = system_resistance_pa_s2_per_m6
         if not math.isfinite(k) or k <= 0:
             raise ValueError("System resistance coefficient K must be positive and finite")
         if not math.isfinite(speed_ratio) or not 0 < speed_ratio <= 1:
