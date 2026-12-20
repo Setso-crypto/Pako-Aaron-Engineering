@@ -73,15 +73,16 @@ class Fan:
             raise ValueError(f"{self.name}: demand_profile must contain 24 values")
         if any(not 0 <= x <= 1 for x in self.demand_profile):
             raise ValueError(f"{self.name}: demand profile values must be in [0, 1]")
-        if len(self.efficiency_curve) < 2:
-            raise ValueError(f"{self.name}: efficiency curve needs at least two points")
-        points = sorted(self.efficiency_curve)
-        if points[0][0] > self.minimum_required_flow_ratio or points[-1][0] < 1:
-            raise ValueError(f"{self.name}: efficiency curve must cover the configured minimum flow through 100% flow")
-        if any(not (0 < q <= 1 and 0 < eta <= 1) for q, eta in points):
-            raise ValueError(f"{self.name}: curve flow and efficiency values must be in (0, 1]")
-        if any(points[i][0] >= points[i+1][0] for i in range(len(points)-1)):
-            raise ValueError(f"{self.name}: efficiency curve flow points must be unique")
+        if self.fan_curve is None:
+            if len(self.efficiency_curve) < 2:
+                raise ValueError(f"{self.name}: efficiency curve needs at least two points")
+            points = sorted(self.efficiency_curve)
+            if points[0][0] > self.minimum_required_flow_ratio or points[-1][0] < 1:
+                raise ValueError(f"{self.name}: efficiency curve must cover the configured minimum flow through 100% flow")
+            if any(not (0 < q <= 1 and 0 < eta <= 1) for q, eta in points):
+                raise ValueError(f"{self.name}: curve flow and efficiency values must be in (0, 1]")
+            if any(points[i][0] >= points[i+1][0] for i in range(len(points)-1)):
+                raise ValueError(f"{self.name}: efficiency curve flow points must be unique")
 
     def efficiency_at(self, flow_ratio: float) -> float:
         points = sorted(self.efficiency_curve)
@@ -208,9 +209,16 @@ def evaluate(fans: Iterable[Fan] | None = None, tariff: Tariff | None = None,
     if len({fan.name for fan in fans}) != len(fans):
         raise ValueError("Fan names must be unique")
 
-    baseline_power = {f.name: f.baseline_electrical_power_kw() for f in fans}
-    baseline_points = {f.name: f.baseline_operating_point() for f in fans
-                       if f.fan_curve is not None}
+    baseline_points = {
+        f.name: f.baseline_operating_point()
+        for f in fans if f.enabled and f.fan_curve is not None
+    }
+    baseline_power = {
+        f.name: (baseline_points[f.name]["electrical_input_kw"]
+                 if f.name in baseline_points else
+                 (f.rated_electrical_kw if f.enabled else 0.0))
+        for f in fans
+    }
     baseline_kw, scheduled_kw, baseline_kwh, scheduled_kwh = [], [], 0.0, 0.0
     hourly_base_cost, hourly_scheduled_cost, hourly_flow = [], [], {f.name: [] for f in fans}
     hourly_fan_power = {f.name: [] for f in fans}
