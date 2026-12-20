@@ -2,7 +2,7 @@ name: Python unit tests
 
 on:
   push:
-    branches: [main, integrate-measured-fan-curves]
+    branches: [main, integrate-measured-fan-curves, streamlit-vod-app-foundation]
   workflow_dispatch:
   pull_request:
     branches: [main]
@@ -17,6 +17,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Check Streamlit application syntax
+        run: python -m py_compile app.py
       - name: Run VoD unit tests
         working-directory: vod_v2
         run: python -m unittest discover -s tests -v
