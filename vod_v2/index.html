@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Underground Auxiliary Fan VoD – Concept Simulator v2</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#17212b;background:#f5f7f9}*{box-sizing:border-box}
+body{max-width:1120px;margin:0 auto;padding:22px}h1,h2,h3{line-height:1.2}h1{font-size:clamp(1.7rem,4vw,2.5rem)}.sub{color:#52616f;max-width:850px}.warning{background:#fff4d8;border:1px solid #e5c66b;padding:13px 15px;border-radius:10px;margin:18px 0}.panel{background:white;border:1px solid #d9e0e6;border-radius:12px;padding:16px;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.fan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:12px}.fan{border:1px solid #dce3e9;border-radius:10px;padding:12px}.fan h3{margin:0 0 10px}.field{display:grid;gap:4px;margin:9px 0}.field label{font-size:.9rem;color:#394957}.field input{width:100%;padding:8px;border:1px solid #b9c5ce;border-radius:7px;font:inherit}.field small,small{color:#5c6872}.metric{background:#f7f9fb;border:1px solid #e1e6eb;padding:12px;border-radius:9px}.metric b{display:block;font-size:1.25rem;margin-top:4px}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px}.actions{display:flex;gap:10px;flex-wrap:wrap}button{border:0;background:#175c91;color:white;padding:10px 15px;border-radius:8px;font-weight:650;cursor:pointer}button.secondary{background:#e7edf2;color:#17212b}canvas{width:100%;height:320px;border:1px solid #e1e6eb;border-radius:8px}table{border-collapse:collapse;width:100%;font-size:.92rem}td,th{text-align:right;border-bottom:1px solid #e5e9ed;padding:8px}td:first-child,th:first-child{text-align:left}.error{color:#9a271e;font-weight:600;min-height:1.4em}.fine{font-size:.88rem;color:#52616f}footer{margin:25px 0;color:#5b6873;font-size:.85rem}
+</style>
+</head>
+<body>
+<h1>Underground Mine Auxiliary Ventilation on Demand</h1>
+<p class="sub">Interactive energy and financial concept model. Configure each auxiliary fan separately, apply minimum airflow floors, and test forced full-flow hours.</p>
+<div class="warning"><b>Engineering and safety notice:</b> This is a student concept simulator, not a ventilation-network solver, gas-dispersion model, safety instrumented system or operational control. Never use it to set mine airflow or override site procedures. All defaults are illustrative. Minimum airflow, gas/blast response and re-entry requirements must be defined and approved by the mine ventilation officer.</div>
+<section class="panel">
+<h2>1. Individual fan settings</h2>
+<p class="fine">Schedule end time is exclusive. Example: start 00, end 06 means reduced-flow request from 00:00 to 05:59. The model will not request below the minimum required flow ratio.</p>
+<div id="fans" class="fan-grid"></div>
+</section>
+<section class="panel">
+<h2>2. Safety override scenario</h2>
+<p>Enter hours that must remain at full flow under a mine-defined response plan. This is only a simplified scenario flag; it does not detect gas, determine blast clearance or calculate re-entry time.</p>
+<div class="grid">
+<div class="field"><label for="gasHours">Gas alarm / site emergency full-flow hours (0–23, comma-separated)</label><input id="gasHours" value="" placeholder="e.g. 2,3"></div>
+<div class="field"><label for="blastHours">Blast clearance / re-entry full-flow hours (0–23, comma-separated)</label><input id="blastHours" value="" placeholder="e.g. 14,15,16"></div>
+</div>
+</section>
+<section class="panel">
+<h2>3. Tariff and financial assumptions</h2>
+<div class="grid">
+<div class="field"><label for="peak">Peak tariff (BWP/kWh)</label><input id="peak" type="number" min="0" step="0.01" value="2.24"></div>
+<div class="field"><label for="standard">Standard tariff (BWP/kWh)</label><input id="standard" type="number" min="0" step="0.01" value="1.60"></div>
+<div class="field"><label for="offpeak">Off-peak tariff (BWP/kWh)</label><input id="offpeak" type="number" min="0" step="0.01" value="1.15"></div>
+<div class="field"><label for="demand">Demand charge (BWP/kVA/month; set 0 until verified)</label><input id="demand" type="number" min="0" step="0.01" value="0"></div>
+<div class="field"><label for="capex">Capital cost (BWP; placeholder)</label><input id="capex" type="number" min="0" step="1000" value="850000"></div>
+<div class="field"><label for="maintenance">Annual maintenance (BWP; placeholder)</label><input id="maintenance" type="number" min="0" step="1000" value="45000"></div>
+<div class="field"><label for="discount">Discount rate (%)</label><input id="discount" type="number" min="0" max="99.9" step="0.1" value="12"></div>
+<div class="field"><label for="life">Project life (years)</label><input id="life" type="number" min="1" max="30" step="1" value="5"></div>
+<div class="field"><label for="days">Operating days per year</label><input id="days" type="number" min="0" max="366" step="1" value="365"></div>
+<div class="field"><label for="escalation">Annual tariff escalation (%)</label><input id="escalation" type="number" min="-99" step="0.1" value="0"></div>
+</div>
+<p class="fine">Illustrative time-of-use bands: peak 07:00–09:59 and 18:00–20:59; off-peak 00:00–05:59 and 22:00–23:59; standard otherwise. Replace these bands and rates with the applicable mine tariff and actual bill.</p>
+<div class="actions"><button id="run">Recalculate</button><button id="reset" class="secondary">Reset illustrative defaults</button></div>
+<div id="error" class="error" role="alert"></div>
+</section>
+<section class="panel">
+<h2>4. Model outputs</h2>
+<div id="metrics" class="metrics" aria-live="polite"></div>
+<h3>Hourly aggregate fan electrical load</h3>
+<canvas id="chart" width="1000" height="360" aria-label="Baseline and scheduled fan power by hour"></canvas>
+<div id="fanTable"></div>
+</section>
+<section class="panel">
+<h2>5. Interpretation</h2>
+<ul>
+<li>Baseline assumes every enabled fan operates at its rated electrical input for all 24 hours.</li>
+<li>Scheduled operation applies each fan's own requested low-flow window, minimum airflow floor and hourly demand floor.</li>
+<li>Forced full-flow hours override the schedule for the listed scenario hours.</li>
+<li>Peak-demand savings are zero if scheduled operation does not reduce the aggregate maximum kVA.</li>
+<li>Financial outputs are scenario estimates, not a business case or supplier quotation.</li>
+</ul>
+</section>
+<footer>Student concept model by Pako Aaron · BEng (Hons) Mechanical and Energy Engineering candidate · BIUST, Botswana. Version 2.0.</footer>
+<script>
+const EFF=[[0.40,0.45],[0.45,0.50],[0.60,0.62],[0.75,0.75],[1.00,0.86]];
+const defaults=Array.from({length:6},(_,i)=>({name:`F${i+1}`,kw:75,flow:45,min:45,start:0,end:6}));
+const fansRoot=document.getElementById('fans');
+function renderFanInputs(data){fansRoot.innerHTML='';data.forEach((f,i)=>{const el=document.createElement('div');el.className='fan';el.innerHTML=`<h3>${f.name}</h3>
+<div class="field"><label>Rated electrical input (kW)</label><input data-i="${i}" data-k="kw" type="number" min="0.1" step="0.1" value="${f.kw}"></div>
+<div class="field"><label>Scheduled low-flow request (%)</label><input data-i="${i}" data-k="flow" type="number" min="1" max="100" step="1" value="${f.flow}"></div>
+<div class="field"><label>Minimum required airflow floor (%)</label><input data-i="${i}" data-k="min" type="number" min="40" max="100" step="1" value="${f.min}"></div>
+<div class="grid"><div class="field"><label>Start hour (0–23)</label><input data-i="${i}" data-k="start" type="number" min="0" max="23" step="1" value="${f.start}"></div>
+<div class="field"><label>End hour (1–24, exclusive)</label><input data-i="${i}" data-k="end" type="number" min="1" max="24" step="1" value="${f.end}"></div></div>`;fansRoot.appendChild(el);});}
+function efficiency(q){if(q<=EFF[0][0])return EFF[0][1];for(let i=0;i<EFF.length-1;i++){const [q0,e0]=EFF[i],[q1,e1]=EFF[i+1];if(q>=q0&&q<=q1)return e0+(q-q0)/(q1-q0)*(e1-e0);}return EFF.at(-1)[1];}
+function power(kw,q){if(q<=0)return 0;return kw*q**3*efficiency(1)/efficiency(q);}
+function parseHours(id){const raw=document.getElementById(id).value.trim();if(!raw)return [];const vals=raw.split(',').map(x=>Number(x.trim()));if(vals.some(x=>!Number.isInteger(x)||x<0||x>23))throw new Error(`${id}: enter whole hours from 0 to 23, separated by commas.`);return [...new Set(vals)];}
+function num(id){const v=Number(document.getElementById(id).value);if(!Number.isFinite(v)||v<0)throw new Error(`${id}: enter a valid non-negative number.`);return v;}
+function calc(){const inputs=[...fansRoot.querySelectorAll('input')];const fs=defaults.map(f=>({...f}));inputs.forEach(x=>fs[Number(x.dataset.i)][x.dataset.k]=Number(x.value));
+fs.forEach(f=>{if(!(f.kw>0&&f.flow>0&&f.flow<=100&&f.min>0&&f.min<=100&&f.start>=0&&f.start<24&&f.end>f.start&&f.end<=24))throw new Error(`${f.name}: check kW, percentages and schedule (end must be after start).`);});
+const forced=new Set([...parseHours('gasHours'),...parseHours('blastHours')]);
+const rates={peak:num('peak'),standard:num('standard'),offpeak:num('offpeak'),demand:num('demand')};const capex=num('capex'),maint=num('maintenance'),disc=num('discount')/100,life=num('life'),days=num('days'),esc=num('escalation')/100;
+if(disc>=1||life<1||!Number.isInteger(life)||life>30||days>366||!Number.isInteger(days)||esc<=-1)throw new Error('Check discount rate, project life, operating days and tariff escalation.');
+const peakHours=[7,8,9,18,19,20],offHours=[0,1,2,3,4,5,22,23];const tariff=h=>peakHours.includes(h)?rates.peak:offHours.includes(h)?rates.offpeak:rates.standard;
+const base=[],scheduled=[],flows={};let baseCost=0,vodCost=0,baseKwh=0,vodKwh=0;
+for(let h=0;h<24;h++){let b=0,v=0;fs.forEach(f=>{b+=f.kw;const request=(h>=f.start&&h<f.end)?f.flow/100:1;const q=forced.has(h)?1:Math.max(request,f.min/100);flows[f.name]??=[];flows[f.name].push(q);v+=power(f.kw,q);});base.push(b);scheduled.push(v);baseKwh+=b;vodKwh+=v;baseCost+=b*tariff(h);vodCost+=v*tariff(h);}
+const daily=baseCost-vodCost,basePeak=Math.max(...base)/0.88,vodPeak=Math.max(...scheduled)/0.88,demSave=Math.max(0,basePeak-vodPeak)*rates.demand;
+const annualEnergy=daily*days,annualNet=annualEnergy+demSave*12-maint;let npv=-capex;for(let y=1;y<=life;y++)npv+=(annualEnergy*(1+esc)**(y-1)+demSave*12-maint)/(1+disc)**y;
+const pay=annualNet>0?capex/annualNet*12:Infinity;
+return {fs,base,scheduled,flows,baseCost,vodCost,daily,baseKwh,vodKwh,cut:baseKwh?1-vodKwh/baseKwh:0,basePeak,vodPeak,demSave,annualNet,npv,pay};}
+const money=x=>'BWP '+x.toLocaleString('en-BW',{minimumFractionDigits:2,maximumFractionDigits:2});
+function drawChart(b,v){const c=document.getElementById('chart'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);const max=Math.max(...b,...v)*1.12||1,left=55,right=20,top=25,bottom=45,pw=w-left-right,ph=h-top-bottom;ctx.strokeStyle='#d8e0e6';ctx.fillStyle='#40515f';ctx.font='13px system-ui';for(let i=0;i<=4;i++){const y=top+ph*i/4;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();ctx.fillText((max*(1-i/4)).toFixed(0),8,y+4);}const x=i=>left+pw*i/23,y=p=>top+ph*(1-p/max);function line(arr,color,dash){ctx.beginPath();ctx.setLineDash(dash);ctx.strokeStyle=color;ctx.lineWidth=3;arr.forEach((p,i)=>i?ctx.lineTo(x(i),y(p)):ctx.moveTo(x(i),y(p)));ctx.stroke();}line(b,'#697784',[8,6]);line(v,'#0877b9',[]);ctx.setLineDash([]);ctx.fillStyle='#40515f';for(let i=0;i<24;i+=2)ctx.fillText(String(i).padStart(2,'0'),x(i)-5,h-15);ctx.fillText('Hour of day',w/2-35,h-2);ctx.save();ctx.translate(15,h/2+30);ctx.rotate(-Math.PI/2);ctx.fillText('Aggregate electrical input (kW)',0,0);ctx.restore();ctx.fillStyle='#697784';ctx.fillRect(w-330,12,22,3);ctx.fillText('Baseline',w-302,18);ctx.fillStyle='#0877b9';ctx.fillRect(w-215,12,22,3);ctx.fillText('Scheduled VoD',w-187,18);}
+function render(){try{document.getElementById('error').textContent='';const r=calc();const items=[['Baseline energy cost/day',money(r.baseCost)],['Scheduled energy cost/day',money(r.vodCost)],['Daily energy saving',money(r.daily)],['Energy reduction',(r.cut*100).toFixed(1)+'%'],['Baseline peak demand',r.basePeak.toFixed(1)+' kVA'],['Scheduled peak demand',r.vodPeak.toFixed(1)+' kVA'],['Demand saving/month',money(r.demSave)],['Simple payback',Number.isFinite(r.pay)?r.pay.toFixed(1)+' months':'Not achieved'],['5-year/project-life NPV',money(r.npv)],['Year-1 net cash flow',money(r.annualNet)]];document.getElementById('metrics').innerHTML=items.map(([k,v])=>`<div class="metric">${k}<b>${v}</b></div>`).join('');drawChart(r.base,r.scheduled);document.getElementById('fanTable').innerHTML='<h3>Per-fan scheduled flow ratios</h3><table><thead><tr><th>Fan</th><th>Low-flow request</th><th>Minimum floor</th><th>Hours</th></tr></thead><tbody>'+r.fs.map(f=>`<tr><td>${f.name}</td><td>${f.flow}%</td><td>${f.min}%</td><td>${String(f.start).padStart(2,'0')}:00–${String(f.end).padStart(2,'0')}:00</td></tr>`).join('')+'</tbody></table><p class="fine">Demand charge is calculated only from a reduction in aggregate peak kVA, using an illustrative 0.88 power factor. Confirm the actual billing basis and power factor.</p>';}catch(e){document.getElementById('error').textContent=e.message;}}
+function reset(){renderFanInputs(defaults);document.getElementById('gasHours').value='';document.getElementById('blastHours').value='';[['peak',2.24],['standard',1.60],['offpeak',1.15],['demand',0],['capex',850000],['maintenance',45000],['discount',12],['life',5],['days',365],['escalation',0]].forEach(([id,v])=>document.getElementById(id).value=v);render();}
+renderFanInputs(defaults);document.getElementById('run').addEventListener('click',render);document.getElementById('reset').addEventListener('click',reset);document.addEventListener('input',e=>{if(e.target.matches('input'))render();});render();
+</script>
+</body></html>
