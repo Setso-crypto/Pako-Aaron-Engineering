@@ -17,7 +17,7 @@ class FanPerformanceTests(unittest.TestCase):
         )
 
     def test_solves_intersection_with_quadratic_system_curve(self):
-        result = self.curve.operating_point(system_resistance_pa_per_m6=200.0)
+        result = self.curve.operating_point(system_resistance_pa_s2_per_m6=200.0)
         self.assertAlmostEqual(
             result["fan_static_pressure_pa"],
             result["system_pressure_pa"],
@@ -28,7 +28,7 @@ class FanPerformanceTests(unittest.TestCase):
         self.assertAlmostEqual(result["wire_to_air_efficiency"], 0.5, places=6)
 
     def test_electrical_input_uses_air_power_and_measured_efficiency(self):
-        result = self.curve.operating_point(system_resistance_pa_per_m6=200.0)
+        result = self.curve.operating_point(system_resistance_pa_s2_per_m6=200.0)
         expected = (
             result["airflow_m3_s"] * result["fan_static_pressure_pa"]
             / (1000.0 * result["wire_to_air_efficiency"])
@@ -37,7 +37,7 @@ class FanPerformanceTests(unittest.TestCase):
 
     def test_speed_scaling_applies_affinity_laws(self):
         result = self.curve.operating_point(
-            system_resistance_pa_per_m6=100.0, speed_ratio=0.5
+            system_resistance_pa_s2_per_m6=100.0, speed_ratio=0.5
         )
         self.assertAlmostEqual(result["speed_ratio"], 0.5)
         self.assertLess(result["airflow_m3_s"], 1.5)
@@ -48,7 +48,7 @@ class FanPerformanceTests(unittest.TestCase):
 
     def test_rejects_unbracketed_operating_point(self):
         with self.assertRaises(ValueError):
-            self.curve.operating_point(system_resistance_pa_per_m6=1.0)
+            self.curve.operating_point(system_resistance_pa_s2_per_m6=1.0)
 
     def test_rejects_efficiency_above_one(self):
         with self.assertRaises(ValueError):
