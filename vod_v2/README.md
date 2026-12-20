@@ -21,7 +21,7 @@ This project explores whether scheduling auxiliary fans during periods of lower 
 - Explicit full-flow override hours for hypothetical emergency and blast-clearance scenarios. These are manually entered scenario flags, not sensor logic or a blast/re-entry model.
 - Time-of-use energy costing, configurable financial assumptions, demand-charge calculation, simple payback and discounted NPV.
 - Input validation, boundary tests and an interactive browser simulator.
-- Supplementary single-fan measured-curve operating-point solver (`fan_performance.py`), with CSV import and system-resistance intersection. This is not yet coupled to the hourly scheduling engine.
+- Measured fan-curve operating-point solver (`fan_performance.py`) can now be attached to individual Python-model fans. The hourly model solves each requested speed against that fan’s quadratic system resistance and uses the resulting electrical input in energy, tariff and finance calculations. Fans without measured curves retain the original illustrative method.
 
 ## Model method
 
@@ -79,7 +79,7 @@ With the six example 75 kW fans, the 45% request from 00:00–06:00, the illustr
 
 These figures are reproduced by the included Python model. They are not forecasts or verified mine savings. They are sensitive to the illustrative fan power, efficiency curve, tariff, operating schedule and financial inputs.
 
-## Supplementary fan-curve operating-point calculation
+## Measured fan-curve integration
 
 The separate `fan_performance.py` module uses measured or manufacturer fan-curve points recorded at one common reference speed. Each point contains airflow (m³/s), static pressure (Pa) and electrical input (kW). It estimates wire-to-air efficiency from \(\eta=Q\Delta p/(1000P_e)\), interpolates the measured fan curve, and solves the intersection with a quadratic system curve \(\Delta p=KQ^2\) by bisection. Fan affinity scaling is available for speed ratios up to 1.0.
 
@@ -95,7 +95,28 @@ print(point)
 
 The example resistance value is illustrative, not a Botswana mine value. With airflow in m³/s, K has units Pa·s²/m⁶. All selected points must be complete and recorded at one common fan speed. The loader rejects mixed-speed data rather than silently combining incompatible measurements.
 
-**Integration boundary:** this is currently a single-fan calculation and is not yet coupled to the hourly multi-fan scheduling/financial engine. It is not a branched ventilation-network solver and does not establish safe airflow.
+**Integration status:** the Python hourly model now accepts an optional `fan_curve` and `system_resistance_pa_s2_per_m6` for each `Fan`. When supplied together, the full-speed measured operating point defines baseline electrical input. During a scheduled hour, the requested flow ratio is applied as a fan speed ratio under the affinity-law assumption; the solver recomputes the fan/system intersection and electrical input. That electrical input feeds the hourly load, tariff, demand and financial calculations. If no measured curve is attached, the original illustrative efficiency-curve method remains active. The integration is still a single-fan/quadratic-system approximation for each fan, not a branched mine network solver, and it does not establish safe airflow.
+
+Example integration in `vod_model.py`:
+
+```python
+from fan_performance import load_fan_curve_csv
+from vod_model import Fan, evaluate
+
+measured_curve = load_fan_curve_csv("SITE_DATA_TEMPLATE.csv", fan_id="AUX-01")
+fan = Fan(
+    name="AUX-01",
+    low_flow_ratio=0.70,
+    minimum_required_flow_ratio=0.70,
+    fan_curve=measured_curve,
+    system_resistance_pa_s2_per_m6=4.2,  # illustrative only; derive from site data
+)
+results = evaluate(fans=[fan])
+print(results["fan_baseline_operating_points"]["AUX-01"])
+print(results["hourly_fan_electrical_kw"]["AUX-01"])
+```
+
+The flow ratio is interpreted relative to the fan's full-speed operating point on the supplied system curve. The speed-ratio mapping depends on the fan affinity laws and an unchanged quadratic system resistance. It must not be treated as a measured VFD control calibration. If a requested point falls outside the measured fan curve, the model raises an error instead of silently extrapolating.
 
 ## Safety and engineering limitations
 

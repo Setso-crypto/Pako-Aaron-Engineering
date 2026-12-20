@@ -39,6 +39,14 @@ NPV=-CAPEX+\sum_{y=1}^{N}\frac{CF_y}{(1+r)^y}
 
 The demand-charge calculation uses the difference between baseline and scheduled aggregate peak kVA, multiplied by the entered monthly demand-charge rate. It returns zero if the schedule does not reduce peak demand.
 
+## Measured fan-curve integration into the hourly model
+
+A `Fan` can optionally be configured with both a `FanCurve` and `system_resistance_pa_s2_per_m6`. The model first solves the full-speed fan/system intersection to establish baseline electrical input. For a scheduled airflow fraction `q_r` relative to that full-speed operating point, it applies `speed_ratio = q_r`, using the affinity-law relationship that airflow scales with speed for an unchanged quadratic system resistance. The fan curve is then re-solved at that speed; calculated electrical input is recorded for that fan and hour and passed into aggregate hourly load, tariff costing, peak-demand calculation, annual cash flow, payback and NPV.
+
+If measured-curve inputs are absent, the legacy rated-kW and illustrative efficiency-curve method is retained. The result includes `fan_power_method`, `fan_baseline_operating_points`, `fan_baseline_electrical_kw` and `hourly_fan_electrical_kw` to make the source of each fan power value auditable. No extrapolation is performed: if a measured curve does not bracket the required operating point, the run fails with a `ValueError`.
+
+This is a per-fan quadratic system approximation. It assumes the supplied resistance coefficient remains valid over the schedule and does not model network interactions, duct leakage changes, parallel fans or pressure coupling between branches. The affinity-law mapping is a modelling assumption, not an approved VFD command or ventilation-control strategy.
+
 ## Validation plan
 
 The automated tests check that:
@@ -100,7 +108,7 @@ curve = FanCurve(
 )
 
 point = curve.operating_point(
-    system_resistance_pa_per_m6=4.2,
+    system_resistance_pa_s2_per_m6=4.2,
     speed_ratio=0.95,
 )
 print(point)
