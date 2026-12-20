@@ -240,3 +240,15 @@ A sensible first step is a supervised baseline study using existing records and 
 This project is distributed under the [GNU General Public License v3.0](LICENSE).
 
 Copyright (c) 2026 Pako Aaron.
+
+
+## Streamlit application
+
+A browser-based interface is being introduced for configuring fan schedules, electricity tariffs and financial assumptions, then running the existing per-fan VoD scenario model.
+
+- Application entry point: [app.py](app.py)
+- Setup and deployment notes: [STREAMLIT_APP.md](STREAMLIT_APP.md)
+- Install dependencies: `pip install -r requirements.txt`
+- Run locally: `streamlit run app.py`
+
+This interface is a scenario-screening tool, not a mine-wide ventilation network solver or safety/control system. Use synthetic data in public demonstrations; mine data requires explicit permission and an approved secure environment.
