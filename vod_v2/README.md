@@ -21,6 +21,7 @@ This project explores whether scheduling auxiliary fans during periods of lower 
 - Explicit full-flow override hours for hypothetical emergency and blast-clearance scenarios. These are manually entered scenario flags, not sensor logic or a blast/re-entry model.
 - Time-of-use energy costing, configurable financial assumptions, demand-charge calculation, simple payback and discounted NPV.
 - Input validation, boundary tests and an interactive browser simulator.
+- Supplementary single-fan measured-curve operating-point solver (`fan_performance.py`), with CSV import and system-resistance intersection. This is not yet coupled to the hourly scheduling engine.
 
 ## Model method
 
