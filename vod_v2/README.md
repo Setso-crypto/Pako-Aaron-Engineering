@@ -78,6 +78,24 @@ With the six example 75 kW fans, the 45% request from 00:00–06:00, the illustr
 
 These figures are reproduced by the included Python model. They are not forecasts or verified mine savings. They are sensitive to the illustrative fan power, efficiency curve, tariff, operating schedule and financial inputs.
 
+## Supplementary fan-curve operating-point calculation
+
+The separate `fan_performance.py` module uses measured or manufacturer fan-curve points recorded at one common reference speed. Each point contains airflow (m³/s), static pressure (Pa) and electrical input (kW). It estimates wire-to-air efficiency from \(\eta=Q\Delta p/(1000P_e)\), interpolates the measured fan curve, and solves the intersection with a quadratic system curve \(\Delta p=KQ^2\) by bisection. Fan affinity scaling is available for speed ratios up to 1.0.
+
+The existing `SITE_DATA_TEMPLATE.csv` includes the required fields. To load a fan's measured points:
+
+```python
+from fan_performance import load_fan_curve_csv
+
+curve = load_fan_curve_csv("SITE_DATA_TEMPLATE.csv", fan_id="AUX-01")
+point = curve.operating_point(system_resistance_pa_per_m6=4.2, speed_ratio=0.95)
+print(point)
+```
+
+The example resistance value is illustrative, not a Botswana mine value. All selected points must be complete and recorded at one common fan speed. The loader rejects mixed-speed data rather than silently combining incompatible measurements.
+
+**Integration boundary:** this is currently a single-fan calculation and is not yet coupled to the hourly multi-fan scheduling/financial engine. It is not a branched ventilation-network solver and does not establish safe airflow.
+
 ## Safety and engineering limitations
 
 The model does **not** include:
@@ -95,6 +113,8 @@ The full-flow override is a simple scenario switch only. It does not establish w
 ## Files
 
 - `vod_model.py` — Python model and command-line summary.
+- `fan_performance.py` — supplementary measured fan-curve/system-resistance operating-point calculation and CSV loader.
+- `tests/test_fan_performance.py` — tests for the supplementary operating-point solver and CSV loader.
 - `index.html` — self-contained interactive browser simulator.
 - `tests/test_vod_model.py` — automated boundary and logic tests.
 - `TECHNICAL_METHOD.md` — methodology and site-data validation plan.
