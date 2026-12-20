@@ -125,9 +125,15 @@ The NPV and payback figures are screening calculations. They do not fully accoun
 - Simple payback, NPV and illustrative sensitivity analysis.
 - Python command-line output, browser simulator and logic tests.
 
-### Potential future development
+### Supplementary capability added in the fan-curve development branch
 
-- Fan operating-point calculations using manufacturer fan curves and system resistance.
+A separate module, `vod_v2/fan_performance.py`, now provides a single-fan operating-point calculation using measured fan-curve points and a quadratic system-resistance curve. It estimates wire-to-air efficiency from measured airflow, static pressure and electrical input, then solves the fan/system intersection numerically. It can load points from the site-data CSV template when measurements are recorded at a common reference speed.
+
+This calculation is **not yet integrated** into the 24-hour multi-fan scheduling and financial engine. It is not a full mine ventilation network solver.
+
+### Further potential development
+
+- Coupling the measured fan operating-point module to the hourly scheduling engine.
 - A ventilation-network model covering pressure losses, leakage and airflow distribution.
 - Import and validation of measured mine fan, electrical and ventilation-survey data.
 - More rigorous tariff and maximum-demand billing calculations using verified mine bills.
