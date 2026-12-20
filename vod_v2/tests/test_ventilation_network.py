@@ -130,6 +130,32 @@ class VentilationNetworkTests(unittest.TestCase):
                         fan_pressure_rise_pa=100.0, fan_curve=curve)],
             )
 
+    def test_measured_fan_curve_with_unknown_junction(self):
+        from fan_performance import FanCurve
+        curve = FanCurve(
+            points=((0.5, 1000.0, 1.0), (3.0, 500.0, 3.0)),
+            reference_speed_rpm=1500.0,
+        )
+        result = solve_network(
+            [
+                NetworkNode("intake", 0.0),
+                NetworkNode("junction"),
+                NetworkNode("return", 0.0),
+            ],
+            [
+                Airway("fan", "intake", "junction", 200.0, fan_curve=curve),
+                Airway("outlet", "junction", "return", 500.0),
+            ],
+        )
+        fan_flow = result["airways"]["fan"]["airflow_m3_s"]
+        outlet_flow = result["airways"]["outlet"]["airflow_m3_s"]
+        self.assertGreater(fan_flow, 0.5)
+        self.assertLess(fan_flow, 3.0)
+        self.assertAlmostEqual(fan_flow, outlet_flow, places=7)
+        self.assertAlmostEqual(
+            result["maximum_junction_imbalance_m3_s"], 0.0, places=7
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
