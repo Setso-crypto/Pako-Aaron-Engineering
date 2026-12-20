@@ -133,7 +133,7 @@ This remains a per-fan quadratic-system approximation. It does not model a branc
 
 ### Further potential development
 
-- A ventilation-network model covering pressure losses, leakage and airflow distribution.
+- Expansion and independent validation of the experimental multi-branch network solver; leakage and regulator models remain future work.
 - Import and validation of measured mine fan, electrical and ventilation-survey data.
 - More rigorous tariff and maximum-demand billing calculations using verified mine bills.
 - A technically complete surface-level battery energy storage model, if justified by the site case.
@@ -202,6 +202,7 @@ Pako-Aaron-Engineering/
 └── vod_v2/
     ├── vod_model.py             # Current Version 2.0 model
     ├── fan_performance.py       # Measured fan curve/system curve solver
+    ├── ventilation_network.py   # Experimental multi-branch network solver
     ├── index.html               # Browser-based simulator
     ├── README.md                # Version 2.0 documentation
     ├── TECHNICAL_METHOD.md      # Method and validation plan
