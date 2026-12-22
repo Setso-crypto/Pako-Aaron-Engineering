@@ -288,7 +288,7 @@ def evaluate(fans: Iterable[Fan] | None = None, tariff: Tariff | None = None,
             "Illustrative concept model; not validated with site data.",
             "Flow floors, demand profiles and forced full-flow hours require mine approval.",
             "The affinity-law/efficiency-curve method is simplified; verify against actual fan, motor and VFD curves.",
-            "No ventilation-network pressure/quantity solver, gas dispersion model or safety certification is included.",
+            "This calculation uses no ventilation-network solver, gas dispersion model or safety certification.",
         ],
     }
 

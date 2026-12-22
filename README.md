@@ -5,7 +5,7 @@
 
 This repository contains a Python-based concept model for screening the potential energy and cost implications of scheduled underground auxiliary-fan operation. It combines a simplified fan-power relationship, configurable operating schedules, time-of-use energy costing and basic project-finance calculations.
 
-The project is being developed as an engineering decision-support and research tool. The current implementation is **not** a validated mine-ventilation network solver, autonomous VoD controller, safety system, or investment-grade feasibility study.
+The project is being developed as an engineering decision-support and research tool. The current implementation includes a separate steady-state network solver that has been checked by unit tests only. It is **not** a field-validated mine-ventilation model, autonomous VoD controller, safety system, or investment-grade feasibility study.
 
 **Author:** Pako Aaron  
 **Programme:** BEng (Hons) Mechanical and Energy Engineering candidate  
@@ -41,6 +41,7 @@ The current Version 2.0 Python model includes:
 - Simple payback and discounted net present value (NPV).
 - One-variable-at-a-time sensitivity scenarios.
 - Input validation and automated logic tests.
+- A separate steady-state, multi-branch ventilation network solver (`vod_v2/ventilation_network.py`), not yet connected to the hourly scenario model or the browser interfaces. See [the solver method](vod_v2/NETWORK_SOLVER_METHOD.md).
 - A self-contained browser-based scenario simulator.
 
 The full-flow override is a manually entered scenario flag. It is not connected to sensors, blast systems, worker tracking, emergency logic or operational controls.
@@ -129,11 +130,13 @@ The NPV and payback figures are screening calculations. They do not fully accoun
 
 The Python model can now attach a measured fan curve and quadratic system-resistance coefficient to each fan. It solves the full-speed operating point for the baseline, then re-solves the fan/system intersection at each scheduled speed ratio. The resulting electrical input feeds hourly load, energy cost, peak-demand and financial calculations. CSV loading is supported through `vod_v2/fan_performance.py`.
 
-This remains a per-fan quadratic-system approximation. It does not model a branched mine ventilation network, coupled parallel fans, leakage changes or actual VFD control. The legacy illustrative fan-power method remains available for fans without measured data.
+This remains a per-fan quadratic-system approximation. The hourly scenario model does not use the branched network solver, so it does not capture coupled parallel fans or interaction between branches. Neither models leakage changes or actual VFD control. The legacy illustrative fan-power method remains available for fans without measured data.
 
 ### Further potential development
 
-- A ventilation-network model covering pressure losses, leakage and airflow distribution.
+- Connecting the network solver to the hourly scenario model and browser interface.
+- Validating the network solver against a trusted ventilation package and measured data.
+- Adding leakage to the network model.
 - Import and validation of measured mine fan, electrical and ventilation-survey data.
 - More rigorous tariff and maximum-demand billing calculations using verified mine bills.
 - A technically complete surface-level battery energy storage model, if justified by the site case.
@@ -158,7 +161,7 @@ The model does not calculate contaminant clearance time or determine post-blast 
 
 The model does not include:
 
-- A three-dimensional or network ventilation solver.
+- A three-dimensional ventilation solver, or a network calculation within the hourly scenario model.
 - Gas concentration, gas dispersion, dust or diesel particulate calculations.
 - Blast timing, clearance criteria, contaminant clearance time or re-entry certification.
 - Live gas sensors, worker/equipment tracking or heading-occupancy detection.
@@ -185,7 +188,8 @@ python vod_v2/vod_model.py
 Run the automated tests:
 
 ~~~bash
-python -m unittest discover -s vod_v2/tests -v
+cd vod_v2
+python -m unittest discover -s tests -v
 ~~~
 
 Open [vod_v2/index.html](vod_v2/index.html) in a modern browser to use the interactive scenario simulator. The core Python model uses the standard library; see [vod_v2/requirements.txt](vod_v2/requirements.txt).
@@ -198,10 +202,12 @@ Open [vod_v2/index.html](vod_v2/index.html) in a modern browser to use the inter
 Pako-Aaron-Engineering/
 ├── README.md
 ├── LICENSE
-├── vod_model.py                 # Legacy/root-level model
+├── app.py                       # Streamlit interface
 └── vod_v2/
     ├── vod_model.py             # Current Version 2.0 model
     ├── fan_performance.py       # Measured fan curve/system curve solver
+    ├── ventilation_network.py   # Multi-branch network solver
+    ├── NETWORK_SOLVER_METHOD.md # Network solver method
     ├── index.html               # Browser-based simulator
     ├── README.md                # Version 2.0 documentation
     ├── TECHNICAL_METHOD.md      # Method and validation plan
@@ -209,10 +215,11 @@ Pako-Aaron-Engineering/
     ├── requirements.txt
     └── tests/
         ├── test_vod_model.py
-        └── test_fan_performance.py
+        ├── test_fan_performance.py
+        └── test_ventilation_network.py
 ~~~
 
-Use the Version 2.0 entry point shown above. The root-level vod_model.py is a legacy script and is not the documented Version 2.0 model.
+Use the Version 2.0 entry point shown above.
 
 ---
 
