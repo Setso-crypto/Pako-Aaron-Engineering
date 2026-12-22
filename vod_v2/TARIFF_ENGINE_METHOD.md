@@ -24,9 +24,11 @@ For each interval, demand is taken from measured apparent power (kVA), where sup
 apparent power (kVA) = active power (kW) / power factor
 ```
 
-The calculation requires interval-level data. A monthly average power factor must not be used to reconstruct interval kVA.
+The calculation requires interval-level data. Each supplied kVA (or kW and power factor) must represent the tariff's actual demand averaging interval (for example, the specified 15- or 30-minute average), not an instantaneous meter reading or arbitrary hourly snapshot. The software does not currently infer interval duration or aggregate sub-interval samples into a billing demand interval; the data-preparation step must perform that aggregation using the customer's documented meter convention. A monthly average power factor must not be used to reconstruct interval kVA.
 
-The first implementation calculates the maximum demand within the supplied billing-period profile. It does **not** implement the BERA-announced six-month Large Power User demand window, a ratchet, or any historical lookback. The precise billing interpretation must be confirmed from the applicable BPC schedule or customer invoice before such logic is added.
+Duplicate timestamps and out-of-order records are rejected. Missing time intervals are not imputed: users must assess data coverage and missing-data treatment before treating the result as a complete bill estimate. TOU schedules must cover every local-clock hour from 00:00 to 24:00 without overlaps or gaps.
+
+The first implementation calculates the maximum supplied interval-average demand within the supplied billing-period profile. It does not determine the customer's meter averaging interval or aggregate raw samples. It does **not** implement the BERA-announced six-month Large Power User demand window, a ratchet, or any historical lookback. The precise billing interpretation must be confirmed from the applicable BPC schedule or customer invoice before such logic is added.
 
 The `billed_demand_kva_override` option is intended for reconciliation against an already verified billed-demand figure. It should not be used to manufacture a counterfactual demand saving.
 
