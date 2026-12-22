@@ -105,13 +105,35 @@ class TariffEngineTests(unittest.TestCase):
         })
         self.assertAlmostEqual(result.energy_charge, 60.0)
 
-    def test_uncovered_time_band_hour_is_rejected(self):
-        tariff = TariffConfig(
-            name="Incomplete bands",
-            time_bands=(TimeBand("day", 8, 18, 2.0),),
-        )
-        with self.assertRaisesRegex(ValueError, "No unique time band"):
-            calculate_bill([self.interval(5, 1)], tariff)
+    def test_incomplete_time_band_schedule_is_rejected_at_configuration(self):
+        with self.assertRaisesRegex(ValueError, "cover the complete local day"):
+            TariffConfig(
+                name="Incomplete bands",
+                time_bands=(TimeBand("day", 8, 18, 2.0),),
+            )
+
+    def test_time_band_gap_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "without gaps"):
+            TariffConfig(
+                name="Gapped bands",
+                time_bands=(
+                    TimeBand("night", 0, 6, 1.0),
+                    TimeBand("day", 7, 24, 2.0),
+                ),
+            )
+
+    def test_duplicate_interval_timestamps_are_rejected(self):
+        tariff = TariffConfig(name="Flat", flat_energy_rate_per_kwh=1.0)
+        duplicate = self.interval(8, 2)
+        with self.assertRaisesRegex(ValueError, "duplicate timestamps"):
+            calculate_bill([duplicate, duplicate], tariff)
+
+    def test_out_of_order_intervals_are_rejected(self):
+        tariff = TariffConfig(name="Flat", flat_energy_rate_per_kwh=1.0)
+        with self.assertRaisesRegex(ValueError, "chronological order"):
+            calculate_bill(
+                [self.interval(9, 2), self.interval(8, 2)], tariff
+            )
 
     def test_naive_timestamp_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "include a timezone"):
@@ -144,6 +166,15 @@ class TariffEngineTests(unittest.TestCase):
         self.assertAlmostEqual(comparison.energy_saving_kwh, 20.0)
         self.assertAlmostEqual(comparison.demand_reduction_kva, 0.0)
         self.assertAlmostEqual(comparison.bill_saving, 20.0)
+
+    def test_scenario_comparison_rejects_duplicate_timestamps(self):
+        tariff = TariffConfig(
+            name="Whole-site", flat_energy_rate_per_kwh=1.0,
+            demand_rate_per_kva=5.0,
+        )
+        duplicate = self.interval(8, 2, kva=10)
+        with self.assertRaisesRegex(ValueError, "duplicate timestamps"):
+            compare_scenarios([duplicate, duplicate], [duplicate, duplicate], tariff)
 
     def test_verified_billed_demand_override_can_be_used(self):
         tariff = TariffConfig(
