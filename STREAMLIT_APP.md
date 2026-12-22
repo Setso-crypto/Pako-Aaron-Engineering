@@ -24,10 +24,15 @@ The public demonstration should use synthetic or illustrative inputs only. Do no
 
 ## Current engineering scope
 
-The UI calls `vod_v2/vod_model.py`. The underlying model can use an illustrative efficiency curve or a measured single-fan curve intersecting a quadratic system-resistance approximation. It does not use the separate multi-branch network solver in `vod_v2/ventilation_network.py`.
+The application has two separate workflows:
+
+- **Fan energy scenario:** calls `vod_v2/vod_model.py` for hourly schedules, tariff costing and financial screening. Individual fans may use an illustrative efficiency curve or a measured single-fan curve against a quadratic system resistance.
+- **2D network editor (experimental):** uses editable node and airway tables, user-defined diagram coordinates, and `vod_v2/ventilation_network.py` to calculate steady-state branch airflow, node pressure, pressure loss and fan electrical input. It supports ordinary quadratic-resistance branches, constant-pressure fan boosts and optional measured fan curves supplied in CSV form.
+
+The 2D diagram is a configuration aid. Its node coordinates affect only the drawing, not the hydraulic solution. The editor does not yet provide drag-to-connect drawing, regulator/leakage models, gas/dust/heat calculations, statutory airflow enforcement, transient simulation, or a validated mine-wide model. Minimum airflow is displayed as an informational comparison only.
 
 The application does not calculate statutory airflow requirements, gas/dust concentrations, blast clearance, re-entry time, or safety certification. It does not connect to PLCs, VFDs, sensors, or mine control systems. Outputs are scenario-screening results and require competent engineering review.
 
 ## Next development
 
-A multi-branch network solver now exists and is checked by unit tests. The next milestone is to validate it against a trusted package and measured data. The visual network editor should be built on top of that validated network representation, rather than presenting disconnected fan calculations as a mine-wide airflow simulation.
+The next major engineering milestone is a verified multi-branch network solver. The visual network editor should be built on top of that validated network representation, rather than presenting disconnected fan calculations as a mine-wide airflow simulation.
