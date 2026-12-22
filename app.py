@@ -1,7 +1,8 @@
 """Streamlit interface for the underground mine VoD research prototype.
 
-This interface runs the existing per-fan energy scenario model. It is not a
-mine-wide ventilation network solver, safety system, or control interface.
+The app provides separate per-fan energy-scenario and experimental steady-state
+network workflows. Neither is a validated mine-wide design, safety system, or
+operational control interface.
 """
 from __future__ import annotations
 
