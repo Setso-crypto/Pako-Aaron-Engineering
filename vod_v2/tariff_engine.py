@@ -74,9 +74,13 @@ class TariffConfig:
             raise ValueError("Specify exactly one of a flat energy rate or time bands.")
         if self.time_bands:
             ordered = sorted(self.time_bands, key=lambda band: band.start_hour)
+            if ordered[0].start_hour != 0 or ordered[-1].end_hour != 24:
+                raise ValueError("Time bands must cover the complete local day from hour 0 to hour 24.")
             for previous, current in zip(ordered, ordered[1:]):
                 if current.start_hour < previous.end_hour:
                     raise ValueError("Time bands must not overlap.")
+                if current.start_hour > previous.end_hour:
+                    raise ValueError("Time bands must cover every local hour without gaps.")
         if len({levy.name for levy in self.levies}) != len(self.levies):
             raise ValueError("Levy names must be unique.")
 
@@ -143,6 +147,19 @@ def _interval_kva(interval: LoadInterval) -> float:
     )
 
 
+def _validate_interval_sequence(records: tuple[LoadInterval, ...]) -> None:
+    """Reject duplicate or out-of-order meter timestamps.
+
+    Gaps are allowed because missing-data policy is customer-specific, but
+    callers must inspect coverage before treating a result as a complete bill.
+    """
+    timestamps = [record.timestamp for record in records]
+    if len(set(timestamps)) != len(timestamps):
+        raise ValueError("Load intervals must not contain duplicate timestamps.")
+    if timestamps != sorted(timestamps):
+        raise ValueError("Load intervals must be supplied in chronological order.")
+
+
 def calculate_bill(
     intervals: Iterable[LoadInterval],
     tariff: TariffConfig,
@@ -151,13 +168,17 @@ def calculate_bill(
 ) -> BillResult:
     """Calculate a billing-period estimate from interval energy and demand data.
 
-    The demand value is the maximum supplied interval kVA unless a verified
-    billed-demand value is explicitly supplied. No six-month ratchet/lookback
-    is inferred; the supplied intervals must represent the applicable period.
+    The demand value is the maximum supplied interval-average kVA unless a
+    verified billed-demand value is explicitly supplied. Each kVA (or kW/PF)
+    record must represent the tariff's actual demand averaging interval, not
+    an instantaneous reading or arbitrary snapshot. No six-month
+    ratchet/lookback is inferred; supplied intervals must represent the
+    applicable billing period. Missing intervals are not imputed.
     """
     records = tuple(intervals)
     if not records:
         raise ValueError("At least one load interval is required.")
+    _validate_interval_sequence(records)
 
     energy_by_band: dict[str, float] = {}
     energy_charge = 0.0
@@ -230,6 +251,10 @@ def compare_scenarios(
     """
     baseline_records = tuple(baseline_intervals)
     vod_records = tuple(vod_intervals)
+    if not baseline_records or not vod_records:
+        raise ValueError("Baseline and VoD profiles must both contain load intervals.")
+    _validate_interval_sequence(baseline_records)
+    _validate_interval_sequence(vod_records)
     if len(baseline_records) != len(vod_records):
         raise ValueError("Baseline and VoD profiles must contain the same number of intervals.")
     if [x.timestamp for x in baseline_records] != [x.timestamp for x in vod_records]:
