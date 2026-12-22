@@ -24,10 +24,10 @@ The public demonstration should use synthetic or illustrative inputs only. Do no
 
 ## Current engineering scope
 
-The UI calls `vod_v2/vod_model.py`. The underlying model can use an illustrative efficiency curve or a measured single-fan curve intersecting a quadratic system-resistance approximation. It is not a coupled, multi-branch mine ventilation solver.
+The UI calls `vod_v2/vod_model.py`. The underlying model can use an illustrative efficiency curve or a measured single-fan curve intersecting a quadratic system-resistance approximation. It does not use the separate multi-branch network solver in `vod_v2/ventilation_network.py`.
 
 The application does not calculate statutory airflow requirements, gas/dust concentrations, blast clearance, re-entry time, or safety certification. It does not connect to PLCs, VFDs, sensors, or mine control systems. Outputs are scenario-screening results and require competent engineering review.
 
 ## Next development
 
-The next major engineering milestone is a verified multi-branch network solver. The visual network editor should be built on top of that validated network representation, rather than presenting disconnected fan calculations as a mine-wide airflow simulation.
+A multi-branch network solver now exists and is checked by unit tests. The next milestone is to validate it against a trusted package and measured data. The visual network editor should be built on top of that validated network representation, rather than presenting disconnected fan calculations as a mine-wide airflow simulation.

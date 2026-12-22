@@ -121,7 +121,7 @@ The flow ratio is interpreted relative to the fan's full-speed operating point o
 ## Safety and engineering limitations
 
 The model does **not** include:
-- a three-dimensional or network ventilation solver;
+- a three-dimensional ventilation solver, or network interactions within the hourly scenario model (the separate `ventilation_network.py` solver is not yet connected to it);
 - fan pressure-flow operating-point calculations or duct leakage;
 - gas concentration, gas dispersion, dust or diesel particulate calculations;
 - blast timing, blast clearance criteria, re-entry certification or contaminant clearance time;
@@ -136,6 +136,8 @@ The full-flow override is a simple scenario switch only. It does not establish w
 
 - `vod_model.py` — Python model and command-line summary.
 - `fan_performance.py` — supplementary measured fan-curve/system-resistance operating-point calculation and CSV loader.
+- `ventilation_network.py` — separate steady-state multi-branch network solver; see `NETWORK_SOLVER_METHOD.md`.
+- `tests/test_ventilation_network.py` — analytical and input-validation tests for the network solver.
 - `tests/test_fan_performance.py` — tests for the supplementary operating-point solver and CSV loader.
 - `index.html` — self-contained interactive browser simulator.
 - `tests/test_vod_model.py` — automated boundary and logic tests.
