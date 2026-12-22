@@ -35,4 +35,4 @@ The application does not calculate statutory airflow requirements, gas/dust conc
 
 ## Next development
 
-The next major engineering milestone is a verified multi-branch network solver. The visual network editor should be built on top of that validated network representation, rather than presenting disconnected fan calculations as a mine-wide airflow simulation.
+The experimental multi-branch network solver and its 2D editor are now available as a separate workflow. The next milestone is independent verification against analytical benchmark networks, a trusted ventilation package and measured laboratory data. The solver/editor is not yet coupled to the hourly fan-energy model; do not present the two workflows as one integrated mine-wide optimisation engine.
